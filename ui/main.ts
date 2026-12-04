@@ -283,10 +283,10 @@ function initDesktopNotch(): void {
     island.setVisible(nextShellState === "island");
     expandedIsland.setVisible(nextShellState === "expanded");
 
-    const diag = `reconcile -> uiMode=${uiMode} sessionExists=${sessionExists} status=${musicState.status} isPlaying=${musicState.isPlaying} sourceInForeground=${musicState.sourceInForeground} shouldShowIsland=${shouldShowMusicIsland} nextShellState=${nextShellState}`;
+    const diag = `reconcile -> uiMode=${uiMode} sessionExists=${sessionExists} status=${musicState.status} isPlaying=${musicState.isPlaying} desktopVisible=${musicState.desktopVisible} shouldShowMusicIsland=${shouldShowMusicIsland} nextShellState=${nextShellState}`;
     if (diag !== lastIslandDiag) {
       lastIslandDiag = diag;
-      logMusicDiag("[MUSIC-ISLAND]", diag);
+      logMusicDiag("[ISLAND-RENDER]", diag);
     }
 
     requestAnimationFrame(() => {

@@ -13,9 +13,10 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumChildWindows, EnumWindows, GetClassNameW, GetForegroundWindow,
-    GetShellWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextW,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow,
-    GWL_EXSTYLE, GW_OWNER, SW_RESTORE, WS_EX_TOOLWINDOW,
+    GetShellWindow, GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
+    GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
+    ShowWindow, GWL_EXSTYLE, GWL_STYLE, GW_OWNER, SW_RESTORE, WS_CAPTION, WS_EX_APPWINDOW,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_THICKFRAME,
 };
 
 use crate::backend::apps_discovery::resolve_match_keys_for_source;
@@ -428,77 +429,159 @@ fn is_shell_or_desktop_window(hwnd: HWND) -> bool {
             | "Shell_TrayWnd"
             | "Shell_SecondaryTrayWnd"
             | "NotifyIconOverflowWindow"
+            | "Windows.UI.Core.CoreWindow"
+            | "IME"
+            | "MSCTFIME UI"
+            | "EdgeUiInputTopWndClass"
+            | "EdgeUiInputWndClass"
+            | "Xaml_WindowedPopupClass"
+            | "ForegroundStaging"
+            | "DummyDWMListenerWindow"
     )
+}
+
+fn is_desktop_surface_window(hwnd: HWND) -> bool {
+    let shell_hwnd = unsafe { GetShellWindow() };
+    if !shell_hwnd.0.is_null() && hwnd == shell_hwnd {
+        return true;
+    }
+    let class_name = read_window_class_name(hwnd);
+    class_name == "Progman"
+}
+
+fn is_real_app_window(hwnd: HWND, self_pid: u32) -> bool {
+    if !unsafe { IsWindowVisible(hwnd).as_bool() } || unsafe { IsIconic(hwnd).as_bool() } {
+        return false;
+    }
+
+    // Owned windows (dialogs/popups/tooltips) belong to a parent top-level window.
+    if unsafe { GetWindow(hwnd, GW_OWNER).is_ok() } {
+        return false;
+    }
+
+    let ex_style = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) } as u32;
+    if (ex_style & WS_EX_TOOLWINDOW.0) != 0 || (ex_style & WS_EX_NOACTIVATE.0) != 0 {
+        return false;
+    }
+
+    let mut pid: u32 = 0;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+    }
+    if pid == 0 || pid == self_pid {
+        return false;
+    }
+
+    if is_shell_or_desktop_window(hwnd) || is_window_cloaked(hwnd) {
+        return false;
+    }
+
+    let mut rect = RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut rect).is_err() }
+        || (rect.right - rect.left) <= 1
+        || (rect.bottom - rect.top) <= 1
+    {
+        return false;
+    }
+
+    // Must have either a window title or standard app frame/appwindow styles.
+    let style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) } as u32;
+    let has_app_chrome = (ex_style & WS_EX_APPWINDOW.0) != 0
+        || (style & (WS_CAPTION.0 | WS_THICKFRAME.0)) != 0;
+    let title_len = unsafe { GetWindowTextLengthW(hwnd) };
+    if title_len <= 0 && !has_app_chrome {
+        return false;
+    }
+
+    true
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DesktopVisibilityInfo {
+    pub desktop_visible: bool,
+    pub fg_hwnd: isize,
+    pub fg_class: String,
+    pub fg_exe: Option<String>,
+    pub blocking_window: Option<String>,
+    pub reason: String,
 }
 
 struct PrimaryAppWindowCheck {
     self_pid: u32,
     primary_monitor: HMONITOR,
     found_visible_app: bool,
+    blocking_desc: Option<String>,
 }
 
 unsafe extern "system" fn check_primary_app_window_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
     let ctx = &mut *(lparam.0 as *mut PrimaryAppWindowCheck);
 
-    if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
-        return BOOL(1);
+    // EnumWindows walks in Z-order (top to bottom). If the desktop surface
+    // (Progman / GetShellWindow) is reached before any app window, Win+D / desktop
+    // is on top.
+    if is_desktop_surface_window(hwnd) && IsWindowVisible(hwnd).as_bool() {
+        return BOOL(0);
     }
 
-    let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-    if (ex_style & (WS_EX_TOOLWINDOW.0 as i32)) != 0 {
-        return BOOL(1);
-    }
-
-    let mut pid: u32 = 0;
-    GetWindowThreadProcessId(hwnd, Some(&mut pid));
-    if pid == 0 || pid == ctx.self_pid {
-        return BOOL(1);
-    }
-
-    if is_shell_or_desktop_window(hwnd) || is_window_cloaked(hwnd) {
-        return BOOL(1);
-    }
-
-    let mut rect = RECT::default();
-    if GetWindowRect(hwnd, &mut rect).is_err()
-        || rect.right <= rect.left
-        || rect.bottom <= rect.top
-    {
+    if !is_real_app_window(hwnd, ctx.self_pid) {
         return BOOL(1);
     }
 
     let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
     if monitor == ctx.primary_monitor {
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let class_name = read_window_class_name(hwnd);
+        let title = read_window_title(hwnd);
+        let exe = read_process_identity(pid).map(|i| i.exe_name);
         ctx.found_visible_app = true;
+        ctx.blocking_desc = Some(format!(
+            "hwnd=0x{:x} class={:?} exe={:?} title={:?}",
+            hwnd.0 as usize, class_name, exe, title
+        ));
         return BOOL(0);
     }
 
     BOOL(1)
 }
 
-/// Returns `true` only when the Windows desktop on the primary monitor is actually
-/// visible and no normal application window is active or open over it.
-pub fn is_desktop_visible() -> bool {
+/// Evaluates whether the Windows desktop on the primary monitor is actually visible
+/// and returns structured diagnostic details.
+pub fn inspect_desktop_visibility() -> DesktopVisibilityInfo {
     let self_pid = std::process::id();
     let fg = unsafe { GetForegroundWindow() };
+    let fg_hwnd = fg.0 as isize;
+    let fg_class = if fg.0.is_null() {
+        String::new()
+    } else {
+        read_window_class_name(fg)
+    };
 
+    let mut fg_pid: u32 = 0;
     if !fg.0.is_null() {
-        let mut fg_pid: u32 = 0;
         unsafe {
             GetWindowThreadProcessId(fg, Some(&mut fg_pid));
         }
+    }
+    let fg_exe = if fg_pid != 0 {
+        read_process_identity(fg_pid).map(|i| i.exe_name)
+    } else {
+        None
+    };
 
-        // If another application's normal, non-minimized, non-cloaked window is active
-        // (even on a secondary monitor), hide the Music Island.
-        if fg_pid != 0
-            && fg_pid != self_pid
-            && unsafe { IsWindowVisible(fg).as_bool() }
-            && !unsafe { IsIconic(fg).as_bool() }
-            && !is_shell_or_desktop_window(fg)
-            && !is_window_cloaked(fg)
-        {
-            return false;
-        }
+    if !fg.0.is_null() && is_real_app_window(fg, self_pid) {
+        let fg_title = read_window_title(fg);
+        return DesktopVisibilityInfo {
+            desktop_visible: false,
+            fg_hwnd,
+            fg_class: fg_class.clone(),
+            fg_exe: fg_exe.clone(),
+            blocking_window: Some(format!(
+                "fg hwnd=0x{:x} class={:?} exe={:?} title={:?}",
+                fg.0 as usize, fg_class, fg_exe, fg_title
+            )),
+            reason: "foreground_app_active".to_string(),
+        };
     }
 
     let primary_monitor =
@@ -508,6 +591,7 @@ pub fn is_desktop_visible() -> bool {
         self_pid,
         primary_monitor,
         found_visible_app: false,
+        blocking_desc: None,
     };
 
     unsafe {
@@ -515,5 +599,29 @@ pub fn is_desktop_visible() -> bool {
         let _ = EnumWindows(Some(check_primary_app_window_proc), LPARAM(ptr));
     }
 
-    !check.found_visible_app
+    if check.found_visible_app {
+        DesktopVisibilityInfo {
+            desktop_visible: false,
+            fg_hwnd,
+            fg_class,
+            fg_exe,
+            blocking_window: check.blocking_desc,
+            reason: "primary_monitor_app_visible".to_string(),
+        }
+    } else {
+        DesktopVisibilityInfo {
+            desktop_visible: true,
+            fg_hwnd,
+            fg_class,
+            fg_exe,
+            blocking_window: None,
+            reason: "desktop_exposed".to_string(),
+        }
+    }
+}
+
+/// Returns `true` only when the Windows desktop on the primary monitor is actually
+/// visible and no normal application window is active or open over it.
+pub fn is_desktop_visible() -> bool {
+    inspect_desktop_visibility().desktop_visible
 }

@@ -63,7 +63,10 @@ export function formatTimeMs(ms: number): string {
   return `${minutes}:${paddedSec}`;
 }
 
-export function logMusicDiag(tag: "[MUSIC-FRONTEND]" | "[MUSIC-ISLAND]", detail: string): void {
+export function logMusicDiag(
+  tag: "[MUSIC-FRONTEND]" | "[MUSIC-ISLAND]" | "[ISLAND-RENDER]",
+  detail: string
+): void {
   const line = `${tag} ${detail}`;
   console.log(line);
   void invoke("log_frontend_diag", { message: line }).catch(() => {});
@@ -93,7 +96,7 @@ export async function subscribeMusicState(
       const p = event.payload;
       logMusicDiag(
         "[MUSIC-FRONTEND]",
-        `Received music-state-changed -> hasSession=${p.hasSession} status=${p.status} isPlaying=${p.isPlaying} sourceInForeground=${p.sourceInForeground} sourceAppId=${p.sourceAppId ?? "null"} title=${JSON.stringify(p.title)}`
+        `Received music-state-changed -> hasSession=${p.hasSession} status=${p.status} isPlaying=${p.isPlaying} desktopVisible=${p.desktopVisible} sourceAppId=${p.sourceAppId ?? "null"} title=${JSON.stringify(p.title)}`
       );
       onUpdate(hydrateState(p));
     }

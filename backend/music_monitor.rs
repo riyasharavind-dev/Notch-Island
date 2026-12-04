@@ -28,7 +28,8 @@ use crate::backend::apps_discovery::{
 };
 use crate::backend::foreground_app::{
     activate_source_window, current_foreground_state_key, identity_matches_source,
-    is_desktop_visible, read_foreground_snapshot, ForegroundSnapshot, ProcessIdentity,
+    inspect_desktop_visibility, is_desktop_visible, read_foreground_snapshot, ForegroundSnapshot,
+    ProcessIdentity,
 };
 use crate::backend::settings_store::SettingsStore;
 
@@ -411,24 +412,57 @@ fn apply_foreground_visibility(
     if !payload.has_session {
         payload.source_in_foreground = false;
         payload.desktop_visible = false;
+        let diag = "has_session=false -> desktop_visible=false reason=no_media_session";
+        if diag != *last_fg_match_diag {
+            eprintln!("[MEDIA-SESSION] exists=false source_app_id=None");
+            eprintln!("[ISLAND-VISIBILITY] show=false reason=no_media_session");
+            *last_fg_match_diag = diag.to_string();
+        }
         return;
     }
 
-    payload.desktop_visible = is_desktop_visible();
+    let desktop_info = inspect_desktop_visibility();
+    payload.desktop_visible = desktop_info.desktop_visible;
     payload.source_in_foreground = match (payload.source_app_id.as_deref(), foreground_identity) {
         (Some(source_id), Some(fg)) => identity_matches_source(fg, source_id),
         _ => false,
     };
 
     let diag = format!(
-        "source_id={:?} fg_exe={:?} source_in_foreground={} desktop_visible={}",
+        "session={:?} status={} desktop_visible={} reason={} fg_hwnd=0x{:x} fg_class={:?} fg_exe={:?} blocking={:?}",
         payload.source_app_id,
-        foreground_identity.map(|i| &i.exe_name),
-        payload.source_in_foreground,
-        payload.desktop_visible
+        payload.status,
+        payload.desktop_visible,
+        desktop_info.reason,
+        desktop_info.fg_hwnd,
+        desktop_info.fg_class,
+        desktop_info.fg_exe,
+        desktop_info.blocking_window
     );
     if diag != *last_fg_match_diag {
-        eprintln!("[MUSIC-FOREGROUND] {}", diag);
+        eprintln!(
+            "[MEDIA-SESSION] exists=true owner_id={:?} owner_name={:?}",
+            payload.source_app_id, payload.source_app_name
+        );
+        eprintln!(
+            "[MEDIA-PLAYBACK] status={} is_playing={}",
+            payload.status, payload.is_playing
+        );
+        eprintln!(
+            "[FOREGROUND-WINDOW] hwnd=0x{:x} class={:?} process={:?}",
+            desktop_info.fg_hwnd, desktop_info.fg_class, desktop_info.fg_exe
+        );
+        eprintln!(
+            "[DESKTOP-DETECT] visible={} reason={} blocking={:?}",
+            desktop_info.desktop_visible, desktop_info.reason, desktop_info.blocking_window
+        );
+        eprintln!("[DESKTOP-STATE] desktop_visible={}", payload.desktop_visible);
+        eprintln!(
+            "[ISLAND-VISIBILITY] show={} (has_session={} && desktop_visible={})",
+            payload.has_session && payload.desktop_visible,
+            payload.has_session,
+            payload.desktop_visible
+        );
         *last_fg_match_diag = diag;
     }
 }
