@@ -255,6 +255,9 @@ function initDesktopNotch(): void {
 
     const activeBattery = batteryActivity.getActiveNotification();
     if (activeBattery) {
+      void invoke("log_frontend_diag", {
+        message: `[BATTERY-RENDER] kind=${activeBattery.kind} label=${JSON.stringify(activeBattery.label)} pct=${activeBattery.percentage} showPct=${activeBattery.showPercentage}`,
+      }).catch(() => {});
       shellEl.dataset.activity = "battery";
       applyAccentColor(activeBattery.accentColor);
       transitions.setHidden(false);

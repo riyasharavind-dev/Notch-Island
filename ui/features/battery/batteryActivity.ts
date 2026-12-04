@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { createDefaultBatterySettings, createDefaultBatteryState } from "./batteryService";
 import type {
   ActiveBatteryNotification,
@@ -220,14 +221,25 @@ export function createBatteryActivityController(
       }
 
       // 3. Charger connected (do NOT show charger-disconnected notification).
-      if (hasInitialState && !prev.acOnline && next.acOnline) {
+      if (hasInitialState && !prev.acOnline && next.acOnline && !next.isFullyCharged) {
+        void invoke("log_frontend_diag", {
+          message: `[BATTERY-ACTIVITY] trigger charger pct=${next.percentage}`,
+        }).catch(() => {});
         triggerTemporary("charger", now);
       }
 
       // 4. Fully charged (latched until no longer fully charged).
       if (next.isFullyCharged) {
         if (hasInitialState && !fullyChargedTriggered) {
+          void invoke("log_frontend_diag", {
+            message: `[BATTERY-ACTIVITY] trigger fully-charged pct=${next.percentage} master=${settings.masterEnabled} fullyChargedSetting=${settings.fullyCharged}`,
+          }).catch(() => {});
+          activeEntries.delete("charger");
           triggerTemporary("fully-charged", now);
+        } else {
+          void invoke("log_frontend_diag", {
+            message: `[BATTERY-ACTIVITY] skipped fully-charged hasInitial=${hasInitialState} alreadyTriggered=${fullyChargedTriggered}`,
+          }).catch(() => {});
         }
         fullyChargedTriggered = true;
       } else {

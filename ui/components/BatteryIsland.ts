@@ -20,10 +20,11 @@ const LIGHTNING_SVG = `
   </svg>
 `;
 
-const CHECK_CIRCLE_SVG = `
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9"></circle>
-    <path d="m8.5 12.2 2.4 2.4 4.6-4.8"></path>
+const FULLY_CHARGED_SVG = `
+  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="7" width="16" height="10" rx="2"></rect>
+    <path d="M22 11v2"></path>
+    <rect x="4.5" y="9.5" width="11" height="5" rx="0.8" fill="currentColor" stroke="none"></rect>
   </svg>
 `;
 
@@ -55,7 +56,7 @@ function iconForKind(kind: BatteryNotificationKind): string {
     case "charger":
       return LIGHTNING_SVG;
     case "fully-charged":
-      return CHECK_CIRCLE_SVG;
+      return FULLY_CHARGED_SVG;
     case "low":
       return LOW_BATTERY_SVG;
     case "critical":
@@ -63,6 +64,17 @@ function iconForKind(kind: BatteryNotificationKind): string {
     case "battery-saver-on":
     case "battery-saver-off":
       return BATTERY_SAVER_SVG;
+  }
+}
+
+function subtitleForKind(kind: BatteryNotificationKind): string | null {
+  switch (kind) {
+    case "low":
+      return "Connect your charger";
+    case "critical":
+      return "Plug in charger immediately";
+    default:
+      return null;
   }
 }
 
@@ -78,9 +90,18 @@ export function createBatteryIslandComponent(
   const leftZone = document.createElement("div");
   leftZone.className = "battery-island__left";
 
+  const textCol = document.createElement("div");
+  textCol.className = "battery-island__text";
+
   const labelEl = document.createElement("span");
   labelEl.className = "battery-island__label";
-  leftZone.appendChild(labelEl);
+
+  const subtitleEl = document.createElement("span");
+  subtitleEl.className = "battery-island__subtitle";
+  subtitleEl.hidden = true;
+
+  textCol.append(labelEl, subtitleEl);
+  leftZone.appendChild(textCol);
 
   // Center clearance for the untouched circular camera notch.
   const centerGap = document.createElement("div");
@@ -122,6 +143,15 @@ export function createBatteryIslandComponent(
 
       root.dataset.kind = notification.kind;
       labelEl.textContent = notification.label;
+
+      const subtitle = subtitleForKind(notification.kind);
+      if (subtitle) {
+        subtitleEl.textContent = subtitle;
+        subtitleEl.hidden = false;
+      } else {
+        subtitleEl.textContent = "";
+        subtitleEl.hidden = true;
+      }
 
       if (notification.showPercentage && notification.percentage !== null) {
         percentEl.textContent = `${notification.percentage}%`;

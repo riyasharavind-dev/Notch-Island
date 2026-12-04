@@ -44,6 +44,23 @@
   cursor: pointer;
 }
 
+.island-shell[data-state="island"][data-activity="battery"]:has(.battery-island[data-kind="charger"]) {
+  width: 152px;
+  height: 28px;
+  cursor: default;
+}
+
+.island-shell[data-state="island"][data-activity="battery"]:has(
+    .battery-island[data-kind="fully-charged"],
+    .battery-island[data-kind="low"],
+    .battery-island[data-kind="critical"]
+  ) {
+  width: 360px;
+  height: 102px;
+  border-radius: 22px;
+  cursor: default;
+}
+
 .island-shell[data-state="battery"] {
   width: 248px;
   height: 28px;

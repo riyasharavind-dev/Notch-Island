@@ -84,6 +84,140 @@
   display: block;
 }
 
+.battery-island__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.battery-island__subtitle {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.65));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battery-island__subtitle[hidden] {
+  display: none;
+}
+
 .battery-island[data-kind="critical"] .battery-island__label {
   color: #fecaca;
+}
+
+/* Compact horizontal layout for Charging notification around the untouched camera notch */
+.battery-island[data-kind="charger"] {
+  padding: 0 9px;
+  gap: 0;
+}
+
+.battery-island[data-kind="charger"] .battery-island__left {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+
+.battery-island[data-kind="charger"] .battery-island__label {
+  font-size: 10px;
+  letter-spacing: 0;
+  text-overflow: clip;
+}
+
+.battery-island[data-kind="charger"] .battery-island__notch-gap {
+  width: 24px;
+}
+
+.battery-island[data-kind="charger"] .battery-island__right {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
+  gap: 3px;
+}
+
+.battery-island[data-kind="charger"] .battery-island__percent {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.battery-island[data-kind="charger"] .battery-island__icon,
+.battery-island[data-kind="charger"] .battery-island__icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Half-expanded notification tile layout for Fully Charged, Low Battery, and Critical Battery */
+.battery-island[data-kind="fully-charged"],
+.battery-island[data-kind="low"],
+.battery-island[data-kind="critical"] {
+  padding: 0 20px;
+  gap: 12px;
+  align-items: center;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__left,
+.battery-island[data-kind="low"] .battery-island__left,
+.battery-island[data-kind="critical"] .battery-island__left {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  padding-left: 0;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__text,
+.battery-island[data-kind="low"] .battery-island__text,
+.battery-island[data-kind="critical"] .battery-island__text {
+  gap: 3px;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__label,
+.battery-island[data-kind="low"] .battery-island__label,
+.battery-island[data-kind="critical"] .battery-island__label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-overflow: clip;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__notch-gap,
+.battery-island[data-kind="low"] .battery-island__notch-gap,
+.battery-island[data-kind="critical"] .battery-island__notch-gap {
+  display: none;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__right,
+.battery-island[data-kind="low"] .battery-island__right,
+.battery-island[data-kind="critical"] .battery-island__right {
+  width: auto;
+  flex-shrink: 0;
+  padding-right: 0;
+  gap: 8px;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__percent,
+.battery-island[data-kind="low"] .battery-island__percent,
+.battery-island[data-kind="critical"] .battery-island__percent {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__icon,
+.battery-island[data-kind="low"] .battery-island__icon,
+.battery-island[data-kind="critical"] .battery-island__icon {
+  width: 24px;
+  height: 24px;
+}
+
+.battery-island[data-kind="fully-charged"] .battery-island__icon svg,
+.battery-island[data-kind="low"] .battery-island__icon svg,
+.battery-island[data-kind="critical"] .battery-island__icon svg {
+  width: 22px;
+  height: 22px;
 }

@@ -48,7 +48,7 @@ const GUID_POWERSCHEME_PERSONALITY: GUID =
     GUID::from_u128(0x245d8541_3943_4422_b025_13a784f679b7);
 
 const REFRESH_TIMER_ID: usize = 1;
-const FALLBACK_REFRESH_MS: u32 = 30_000;
+const FALLBACK_REFRESH_MS: u32 = 2_000;
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -212,7 +212,7 @@ pub fn read_battery_state() -> BatteryStatePayload {
     let ac_online = sps.ACLineStatus == 1;
     let is_charging = battery_present && (sps.BatteryFlag & 8) != 0;
     let is_discharging = battery_present && !ac_online && !is_charging;
-    let is_fully_charged = battery_present && ac_online && percentage == Some(100) && !is_charging;
+    let is_fully_charged = battery_present && ac_online && percentage == Some(100);
     let battery_saver = sps.SystemStatusFlag == 1;
 
     let estimated_remaining_seconds = if is_discharging && sps.BatteryLifeTime != u32::MAX {
@@ -250,6 +250,14 @@ fn refresh_and_emit() {
                 current != next
             };
             if changed {
+                eprintln!(
+                    "[BATTERY-MONITOR] state changed: pct={:?} ac={} charging={} full={} saver={}",
+                    next.percentage,
+                    next.ac_online,
+                    next.is_charging,
+                    next.is_fully_charged,
+                    next.battery_saver
+                );
                 ctx.state.set_latest(next.clone());
                 let _ = ctx.app.emit("battery-state-changed", &next);
             }
