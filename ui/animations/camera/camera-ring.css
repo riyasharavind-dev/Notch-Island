@@ -1,0 +1,96 @@
+.camera-ring-host {
+  position: relative;
+}
+
+.camera-ring {
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.camera-ring__sweep,
+.camera-ring__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 245deg,
+    rgba(255, 255, 255, 0.18) 290deg,
+    rgba(255, 255, 255, 0.98) 342deg,
+    rgba(255, 255, 255, 0.4) 356deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 1.5px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 1.5px)
+  );
+  animation: none;
+}
+
+.camera-ring__glow {
+  filter: blur(1.5px);
+}
+
+.camera-ring--forward,
+.camera-ring--reverse {
+  opacity: 1;
+}
+
+.camera-ring--forward .camera-ring__sweep {
+  animation: camera-ring-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) 1 normal forwards;
+}
+
+.camera-ring--forward .camera-ring__glow {
+  animation: camera-ring-glow 1.15s cubic-bezier(0.4, 0, 0.2, 1) 1 normal forwards;
+}
+
+.camera-ring--reverse .camera-ring__sweep {
+  animation: camera-ring-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) 1 reverse forwards;
+}
+
+.camera-ring--reverse .camera-ring__glow {
+  animation: camera-ring-glow 1.15s cubic-bezier(0.4, 0, 0.2, 1) 1 reverse forwards;
+}
+
+@keyframes camera-ring-sweep {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes camera-ring-glow {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,89 @@
+.battery-island {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.battery-island__left {
+  width: 48px;
+  height: 100%;
+  padding-left: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.battery-island__label {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.battery-island[data-kind="charger"] .battery-island__label {
+  text-overflow: clip;
+}
+
+.battery-island__notch-gap {
+  width: 20px;
+  height: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.battery-island__right {
+  width: 38px;
+  height: 100%;
+  padding-right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.5px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.battery-island__percent {
+  font-size: 8.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+
+.battery-island__percent[hidden] {
+  display: none;
+}
+
+.battery-island__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 9px;
+  height: 9px;
+  color: var(--island-accent, #22c55e);
+  flex-shrink: 0;
+}
+
+.battery-island__icon svg {
+  width: 9px;
+  height: 9px;
+  display: block;
+}
+
+.battery-island[data-kind="critical"] .battery-island__label {
+  color: #fecaca;
+}

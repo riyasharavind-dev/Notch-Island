@@ -1,0 +1,29 @@
+.notch-stage {
+  position: relative;
+  margin-top: 3px;
+  min-height: 28px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.notch-anchor {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 18px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.notch {
+  width: 18px;
+  height: 18px;
+  background-color: #000000;
+  border-radius: 50%;
+  pointer-events: auto;
+}
